@@ -1,103 +1,142 @@
-import Image from "next/image";
+"use client";
+import React, { useEffect, useMemo, useState } from "react";
+import TopBar from "../components/TopBar";
+import Card from "../components/Card";
+import TokenTable from "../components/TokenTable";
+import TradesTable from "../components/TradesTable";
+import WalletAndAlerts from "../components/WalletAndAlerts";
+import { useTokens } from "@/hooks/useTokens";
+import { useKlines } from "@/hooks/useKlines";
+import { useRecentTrades } from "@/hooks/useRecentTrades";
+import { TokenRow } from "@/types";
+import { Database, Activity, TrendingUp, Loader2 } from "lucide-react";
+import { API_BASE, WS_URL } from "@/lib/config";
+import { ResponsiveContainer, LineChart, CartesianGrid, XAxis, YAxis, Tooltip, Line, BarChart, Bar } from "recharts";
 
-export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+export default function Page() {
+    const [query, setQuery] = useState("");
+    const [verifiedOnly, setVerifiedOnly] = useState(true);
+    const [mock, setMock] = useState(true);
+    const { tokens, isLoading, error, refresh } = useTokens(query, verifiedOnly, mock);
+    const [selected, setSelected] = useState<TokenRow | null>(null);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    useEffect(() => { if (!selected && tokens?.length) setSelected(tokens[0]); }, [tokens, selected]);
+
+    const base = selected?.mint;
+    const { klines, isLoading: loadingK } = useKlines(base, "USDC", mock);
+    const { trades, live } = useRecentTrades(base, "USDC", mock);
+
+    const lineData = useMemo(
+        () => klines.map(k => ({
+            t: new Date(k.window_start).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+            c: Number(k.close.toFixed(6)),
+            v: Number(k.volume_quote.toFixed(2))
+        })),
+        [klines]
+    );
+
+    return (
+        <div className="min-h-screen bg-background">
+            <TopBar query={query} setQuery={setQuery} mock={mock} setMock={setMock} onRefresh={refresh} />
+            <main className="max-w-7xl mx-auto px-4 py-4 grid grid-cols-12 gap-4">
+                <div className="col-span-12 lg:col-span-5 space-y-4">
+                    <Card title="热门 Token" icon={<TrendingUp className="w-4 h-4 mr-1"/>} right={
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => setVerifiedOnly((v:boolean)=>!v)}
+                                className={`text-xs px-2 py-1 rounded border ${verifiedOnly ? "bg-foreground text-background border-foreground" : "bg-background text-foreground/80 border-foreground/20"}`}
+                            >
+                                {verifiedOnly ? "仅认证" : "全部"}
+                            </button>
+                        </div>
+                    }>
+                        {isLoading ? (
+                            <div className="space-y-2">
+                                {Array.from({length: 8}).map((_,i)=>(
+                                    <div key={i} className="grid grid-cols-12 gap-2 items-center">
+                                        <div className="animate-pulse bg-foreground/20 rounded h-6 col-span-3"/>
+                                        <div className="animate-pulse bg-foreground/20 rounded h-6 col-span-3"/>
+                                        <div className="animate-pulse bg-foreground/20 rounded h-6 col-span-3"/>
+                                        <div className="animate-pulse bg-foreground/20 rounded h-6 col-span-3"/>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <TokenTable rows={tokens} selected={selected?.mint} onSelect={setSelected} />
+                        )}
+                        {error && <p className="text-xs text-red-600 mt-2">加载失败（已自动退回本地缓存/可切换 MOCK）</p>}
+                    </Card>
+
+                    <Card title="钱包 & 告警">
+                        <WalletAndAlerts mock={mock}/>
+                    </Card>
+                </div>
+
+                <div className="col-span-12 lg:col-span-7 space-y-4">
+                    <Card
+                        title={`Token 详情 ${selected ? `· ${selected.symbol}` : ""}`}
+                        icon={<Activity className="w-4 h-4 mr-1"/>}
+                        right={<div className="text-xs text-foreground/70">{live ? "实时" : "离线"}</div>}
+                    >
+                        {!selected ? (
+                            <div className="text-foreground/70 text-sm">请选择左侧 Token</div>
+                        ) : (
+                            <div className="grid grid-cols-12 gap-4">
+                                <div className="col-span-12">
+                                    <div className="grid grid-cols-12 gap-4">
+                                        <div className="col-span-12 2xl:col-span-8">
+                                            <section className="h-[320px]">
+                                                {loadingK ? (
+                                                    <div className="h-full flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin"/></div>
+                                                ) : (
+                                                    <ResponsiveContainer width="100%" height="100%">
+                                                        <LineChart data={lineData} margin={{left: 10, right: 16, top: 16, bottom: 8}}>
+                                                            <CartesianGrid strokeDasharray="3 3" />
+                                                            <XAxis dataKey="t" tick={{fontSize: 12}} interval={lineData.length>30?3:0} />
+                                                            <YAxis yAxisId="p" tick={{fontSize: 12}} domain={["auto","auto"]}/>
+                                                            <Tooltip formatter={(v: number | string | Array<number | string>, n: string | number) => {
+                                                                const val = Array.isArray(v) ? Number(v[0]) : Number(v);
+                                                                const name = String(n);
+                                                                return name === "c" ? [`$${val.toFixed(6)}`, "价格"] : [String(val), "成交额"];
+                                                            }}/>
+                                                            <Line yAxisId="p" type="monotone" dataKey="c" dot={false} strokeWidth={1.8} />
+                                                        </LineChart>
+                                                    </ResponsiveContainer>
+                                                )}
+                                            </section>
+                                        </div>
+                                        <div className="col-span-12 2xl:col-span-4">
+                                            <section className="h-[320px]">
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <BarChart data={lineData} margin={{left: 0, right: 8, top: 16, bottom: 8}}>
+                                                        <XAxis dataKey="t" hide/>
+                                                        <YAxis tick={{fontSize: 12}}/>
+                                                        <Tooltip formatter={(v: number | string | Array<number | string>) => {
+                                                            const val = Array.isArray(v) ? Number(v[0]) : Number(v);
+                                                            return [String(val), "成交额"];
+                                                        }}/>
+                                                        <Bar dataKey="v" />
+                                                    </BarChart>
+                                                </ResponsiveContainer>
+                                            </section>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="col-span-12">
+                                    <TradesTable trades={trades}/>
+                                </div>
+                            </div>
+                        )}
+                    </Card>
+                </div>
+            </main>
+
+            <footer className="max-w-7xl mx-auto px-4 pb-8 text-center text-xs text-foreground/70">
+                <div className="flex items-center justify-center gap-2">
+                    <Database className="w-3 h-3"/> 后端 API: {API_BASE || "(同域代理 / 未设置)"} · WS: {WS_URL || "(未设置)"}
+                </div>
+            </footer>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+    );
 }

@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Solana Intel – 前端（Next.js + React）
 
-## Getting Started
+一个 GMGN 风格的 Solana 实时交易情报面板。包含热门 Token 列表、K 线、实时成交、钱包画像、告警入口，并集成 Solana 钱包登录（Wallet Adapter）。支持本地 MOCK 数据与后端 LIVE 接口一键切换。
 
-First, run the development server:
+✨ 功能特性
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+🔎 热门 Token 列表：价格、成交量、流动性、一键切换认证/全部
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+📈 Token 详情：1m K线 + 成交额柱状图（Recharts）
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+⚡ 实时成交：WebSocket 订阅（或 Mock 模式）
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+👛 钱包入口：查询持仓成本/盈亏（Mock 或后端）
 
-## Learn More
+🔔 告警表单：价格突破/鲸鱼转账/新池创建（前端表单；后端接入即可）
 
-To learn more about Next.js, take a look at the following resources:
+🪪 钱包登录：Phantom / Solflare（Backpack 可选）
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+🎨 统一主题：bg-background / text-foreground，暗色模式自动跟随系统
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+🧩 工程化拆分：components/、hooks/、lib/、types/、app/
 
-## Deploy on Vercel
+🧱 技术栈
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Next.js (App Router) + React 18
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Tailwind（兼容 v4 写法，支持 v3）
+
+SWR 数据拉取 / 缓存
+
+Recharts 图表
+
+lucide-react 图标
+
+@solana/wallet-adapter 家族（react / react-ui / wallets / web3.js）
